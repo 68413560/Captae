@@ -268,6 +268,19 @@ fn missing_note(start: &str, landed: &str, id: &str) -> Failure {
     errors::by_code(ErrorCode::NeedVerify, start, raw)
 }
 
+/// 带着登录状态的请求被挡在验证页、登录页时（登录过期了、网站不认这次请求），还不知道这条是图文还是视频：视频笔记不登录也能下，
+/// 让 yt-dlp 不带登录状态再读一次，读到了就用它的（issue #32：登录了小红书以后，本来能下的视频笔记反而一直报「要验证」）。
+/// 读不到（图文它报「图片帖」）还是报原来那一句；别的失败原样返回
+async fn signed_out(cx: &crate::sites::Cx<'_>, url: &str, blocked: Failure) -> Result<crate::engine::ytdlp::Probed, Failure> {
+    if !matches!(blocked.code, ErrorCode::NeedVerify | ErrorCode::NeedLogin) {
+        return Err(blocked);
+    }
+    let r = cx.req;
+    let req = crate::engine::ytdlp::ProbeReq { url: r.url, headers: r.headers, item: r.item, record_live: r.record_live, note: r.note, auth: None, extra: r.extra.clone() };
+    let anon = crate::sites::Cx { tools: cx.tools, http: cx.http, req: &req };
+    crate::engine::ytdlp::probe_generic(&anon, url).await.map_err(|_| blocked)
+}
+
 /// 小红书的站点模块：图文笔记读成图集；视频笔记、没有登录状态时不归它读，交回 yt-dlp
 pub struct Xiaohongshu;
 
@@ -292,7 +305,10 @@ impl crate::sites::Site for Xiaohongshu {
     fn probe<'a>(&'a self, cx: &'a crate::sites::Cx<'a>, url: &'a str) -> futures_util::future::BoxFuture<'a, Option<Result<crate::engine::ytdlp::Probed, Failure>>> {
         Box::pin(async move {
             let jar = cx.req.auth.map(|a| a.jar());
-            probe(cx.http, url, jar.as_ref()).await.map(|r| r.map(crate::engine::ytdlp::Probed::Gallery))
+            match probe(cx.http, url, jar.as_ref()).await? {
+                Ok(g) => Some(Ok(crate::engine::ytdlp::Probed::Gallery(g))),
+                Err(f) => Some(signed_out(cx, url, f).await),
+            }
         })
     }
 
@@ -342,6 +358,53 @@ mod tests {
         assert_eq!(Xiaohongshu.retell(url, other.clone()), other);
         assert!(Xiaohongshu.ready(&crate::tools::Toolbox::default()));
         assert!(!Xiaohongshu.ready(&crate::tools::Toolbox::default().with_runner(std::sync::Arc::new(crate::tools::InProcessRunner))));
+    }
+
+    /// issue #32：带着登录状态读网页被挡在验证页时，让 yt-dlp 不带登录状态再读一次。视频笔记照样读到；图文（yt-dlp 报「图片帖」）、
+    /// yt-dlp 也读不到的，还是报原来的「要验证」；不是被挡住的失败不再读
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn blocked_page_falls_back_to_signed_out_ytdlp() {
+        use crate::engine::ytdlp::{ProbeReq, Probed};
+        use crate::login::{Auth, Cookie};
+        let dir = tempfile::tempdir().unwrap();
+        let (fake, seen) = (dir.path().join("yt-dlp"), dir.path().join("seen.txt"));
+        // 假的 yt-dlp：记下参数；地址里带 VIDEO 的给一条视频，其余的说是图片帖
+        crate::tools::testkit::write_script(
+            &fake,
+            &format!(
+                "#!/bin/sh\necho \"$*\" >> '{}'\ncase \"$*\" in *VIDEO*) echo '{{\"id\":\"6b2b5e7300000000130074c5\",\"title\":\"视频笔记\",\"extractor_key\":\"XiaoHongShu\",\"duration\":61.0,\"formats\":[{{\"format_id\":\"2\",\"ext\":\"mp4\",\"vcodec\":\"h264\",\"acodec\":\"aac\",\"width\":720,\"height\":1280,\"url\":\"https://sns-video-hw.xhscdn.com/a.mp4\"}}]}}';; \
+                 *) echo 'ERROR: [XiaoHongShu] 6b2b5e7300000000130074c5: No video formats found!' >&2; exit 1;; esac\n",
+                seen.display()
+            ),
+        );
+        let s = crate::config::Settings { ytdlp_path: fake.display().to_string(), proxy_mode: "none".into(), ..Default::default() };
+        let (tools, http) = (crate::tools::Toolbox::from_settings(&s, None, None), reqwest::Client::new());
+        let ck = Cookie { name: "web_session".into(), value: "xhs-secret".into(), domain: ".xiaohongshu.com".into(), path: "/".into(), secure: true, http_only: true, host_only: false, expires: None };
+        let auth = Auth { cookies: vec![ck], user_agent: None, impersonate: None, browser: None, from: "测试".into(), dir: dir.path().join("auth") };
+        let (headers, note) = (std::collections::BTreeMap::new(), |_: String| {});
+        let run = |url: &'static str, code: ErrorCode| {
+            let (tools, http, auth, headers, note) = (&tools, &http, &auth, &headers, &note);
+            async move {
+                let req = ProbeReq { url, headers, item: None, record_live: false, note, auth: Some(auth), extra: vec![] };
+                signed_out(&crate::sites::Cx { tools, http, req: &req }, url, errors::by_code(code, url, "blocked page")).await
+            }
+        };
+        let calls = || std::fs::read_to_string(&seen).unwrap_or_default().lines().count();
+        let video = "https://www.xiaohongshu.com/explore/6b2b5e7300000000130074c5?xsec_token=VIDEO";
+        let image = "https://www.xiaohongshu.com/explore/6b2b5e7300000000130074c5?xsec_token=IMAGE";
+        for code in [ErrorCode::NeedVerify, ErrorCode::NeedLogin] {
+            match run(video, code).await.unwrap() {
+                Probed::Video { info, .. } => assert_eq!((info.title.as_deref(), info.duration), (Some("视频笔记"), Some(61.0))),
+                p => panic!("应该读成视频：{p:?}"),
+            }
+            let f = run(image, code).await.unwrap_err();
+            assert_eq!((f.code, f.raw.as_str()), (code, "blocked page"));
+        }
+        assert!(!std::fs::read_to_string(&seen).unwrap().contains("--cookies"), "再读的这一次不带登录状态");
+        let n = calls();
+        assert_eq!(run(video, ErrorCode::Unavailable).await.unwrap_err().code, ErrorCode::Unavailable);
+        assert_eq!(calls(), n, "笔记没了：不再读");
     }
 
     #[test]
