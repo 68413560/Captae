@@ -318,8 +318,19 @@ for PKG in "${PKGS[@]}"; do
       pass "架构 $(field Architecture)"
       dep="$(field Depends)"
       miss=""
-      for p in libwebkit2gtk-4.1-0 libgtk-3-0 xdg-utils ca-certificates gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav 'libstdc++6'; do grep -q -F -w "$p" <<<"$dep" || miss="$miss $p"; done
+      for p in libwebkit2gtk-4.1-0 libgtk-3-0 xdg-utils ca-certificates gstreamer1.0-plugins-good gstreamer1.0-libav 'libstdc++6'; do grep -q -F -w "$p" <<<"$dep" || miss="$miss $p"; done
       if [[ -z "$miss" ]]; then pass "依赖：$dep"; else fail "依赖里缺：${miss}（现在是：${dep}）"; fi
+      # 应用内更新是 dpkg -i，不会去装缺的包：依赖比上一版多一个，老用户就更新不了。新增的写进「推荐」（docs/DESIGN.md 14.7）
+      extra=""
+      while read -r p; do
+        case "$p" in
+          "" | libwebkit2gtk-4.1-0 | libgtk-3-0 | xdg-utils | ca-certificates | gstreamer1.0-plugins-good | gstreamer1.0-libav | 'libstdc++6') ;;
+          *) extra="$extra $p" ;;
+        esac
+      done < <(tr ',' '\n' <<<"$dep" | sed -E 's/\(.*\)//; s/[[:space:]]//g')
+      if [[ -z "$extra" ]]; then pass "没有 0.5.0 里没有的依赖（应用内更新不会补装）"; else fail "多了 0.5.0 里没有的依赖：${extra}（应用内更新会装不上，改放「推荐」）"; fi
+      rec="$(field Recommends)"
+      if grep -q -F -w gstreamer1.0-plugins-bad <<<"$rec"; then pass "推荐：$rec"; else fail "推荐里没有 gstreamer1.0-plugins-bad（现在是：${rec:-空}）"; fi
       check_tree "$R" deb
       ;;
     *.AppImage)

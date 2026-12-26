@@ -2006,8 +2006,10 @@ Linux 的附带程序不放 `/usr/bin`：会和系统的 ffmpeg、aria2c 冲突�
   ffmpeg 用 BtbN 的静态版。搜画面用的 `libonnxruntime.so.1.32.0`（官方，取自 PyPI 的 wheel，x86_64 和 aarch64 的校验值都写死）放 `binaries/linux/lib/`，
   deb 里作为 resources 平铺进 `/usr/lib/Captae/`，AppImage 里和别的附带程序一样后放（不经过 linuxdeploy，文件原样）；deb 的依赖写明 `libstdc++6`；
   检查脚本核对它在、只有一个、校验值对、加载得了、版本对、要的 glibc 不超过 2.35（换版本时两个 Tauri 配置里的文件名要跟着改）。
-  素材库里播放靠 WebKitGTK 经 GStreamer 解码：deb 依赖 `gstreamer1.0-plugins-good`、`gstreamer1.0-plugins-bad`、`gstreamer1.0-libav`
+  素材库里播放靠 WebKitGTK 经 GStreamer 解码：deb 依赖 `gstreamer1.0-plugins-good`、`gstreamer1.0-libav`，推荐 `gstreamer1.0-plugins-bad`
   （Ubuntu 默认不装 libav，H.264 / AAC 播不了；`-bad` 里有 H.264 / HEVC 的解析器，2026-12 在一台 Ubuntu 22.04 上没有它时视频卡在第一帧，装上才播），
+  **deb 的「依赖」不能比上一版多**：应用内更新是 `pkexec dpkg -i`，不会去装缺的包。1.0.0 刚发布时把 `-bad` 写进了依赖，从 0.5.0 应用内更新就失败（包留在「没配置好」的状态），
+  2026-12-27 改成「推荐」：用 `apt`、软件中心手动装时照样一起装上，应用内更新时缺它也装得上（有的电脑上素材库里 H.264 会卡在第一帧，手动 `sudo apt install gstreamer1.0-plugins-bad` 就好）。检查脚本会查有没有多出来的依赖。
   AppImage 打开 `bundleMediaFramework` 带上打包机器上的 GStreamer 插件（随带哪些看打包机器装了什么，清单要在打包机器上重新生成）。
   `-bad` 不装在打包机器上（会整包拷进去，连带几十个用不着的库），打包脚本单独下载它、只取 `libgstvideoparsersbad.so` 和它要的 `libgstcodecparsers` 放进 AppImage。
   WebKitGTK 放不了 asset 协议给的视频（一律 FormatError），素材库详情里的 `<video>`、`<audio>` 在 Linux 上改用桌面端起的本机小服务
