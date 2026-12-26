@@ -46,6 +46,8 @@ tokio-util = { version = "0.7", features = ["io"] }
 rand = "0.9"
 # 北京时间的今天是哪天（src/community.rs）：核心库已经在用的包和版本，MIT OR Apache-2.0
 time = "0.3"
+# 读公开仓库里的群信息（src/community.rs）：用核心库建好的客户端（带代理设置），这里只为了写出它的类型。和核心库同一个 0.12，MIT OR Apache-2.0
+reqwest = { version = "0.12", default-features = false }
 
 # 登录存储：直接读写 WKWebsiteDataStore 的 cookie（Tauri 的 cookie 接口删不掉 .youtube.com 这种带点的 cookie，见 docs/DESIGN.md 第 5.1 节「登录存储」）。
 # 这几个包 wry 本来就在用，版本和特性跟着它
@@ -76,6 +78,3 @@ x11rb = { version = "0.13", features = ["xfixes"] }
 # wry 本来就在用这两个包，版本和特性跟着它（webkit2gtk 2.0 的 v2_38、soup3 0.5），MIT
 webkit2gtk = { version = "2.0", features = ["v2_38"] }
 soup3 = "0.5"
-
-[dev-dependencies]
-reqwest = { version = "0.12", default-features = false }
