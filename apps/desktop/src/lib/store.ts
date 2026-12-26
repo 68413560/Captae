@@ -92,7 +92,7 @@ export function setState(patch: Partial<AppState> | ((s: AppState) => Partial<Ap
 
 export const getState = () => state;
 
-function subscribe(f: () => void) {
+export function subscribe(f: () => void) {
   subs.add(f);
   return () => {
     subs.delete(f);

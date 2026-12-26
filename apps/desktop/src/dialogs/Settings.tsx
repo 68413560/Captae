@@ -13,6 +13,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { joinList, lang, LANGS, N_, t, tAny } from "@/i18n";
 import { errText, invoke, platform } from "@/lib/bridge";
 import { normalizeUrl } from "@/lib/detect";
+import { hasCommunity, openCommunity } from "@/lib/community";
 import { bare, dayLabel, etaText, home, whenLabel } from "@/lib/format";
 import { notify } from "@/lib/notify";
 import { blockedText, checkUpdate, downloadUpdate, openRelease, requestRestart } from "@/lib/appUpdate";
@@ -598,6 +599,7 @@ function AboutCaptae({ s }: { s: Settings }) {
           {action ?? <span />}
         </div>
         <AboutNotes st={st} />
+        {hasCommunity() && <CommunityRow />}
         {st.blocked !== "unsupported" && st.blocked !== "test" && (
           <div className="cp-set-sw">
             <Switch
@@ -621,6 +623,18 @@ function AboutCaptae({ s }: { s: Settings }) {
         )}
       </div>
     </>
+  );
+}
+
+/** 用户交流群：打开时邀请过一次，之后从这里找二维码（lib/community.ts） */
+function CommunityRow() {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Row title={t("用户交流群")} sub={t("微信群和 QQ 群，问问题、提建议、聊用法")}>
+      <Button variant="secondary" size="sm" className="cp-pill" loading={busy} onClick={() => (setBusy(true), void openCommunity().finally(() => setBusy(false)))}>
+        {t("看二维码")}
+      </Button>
+    </Row>
   );
 }
 

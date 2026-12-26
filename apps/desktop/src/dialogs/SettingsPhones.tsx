@@ -15,8 +15,7 @@
 // - 倒计时：parts 的 Countdown（圆环 linear，时长等于剩下的秒数；减少动效时按秒跳），数字用等宽数字、不做动画（配方 c6）。
 // - 撤销、手机连上 / 断开：行直接换，不做动画（低频、只有几行，下面有提示条交代发生了什么）。
 import { RefreshIcon, SmartPhone01Icon, Unlink03Icon } from "@hugeicons/core-free-icons";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { encode } from "uqr";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { lang, t } from "@/i18n";
@@ -26,6 +25,7 @@ import { notify } from "@/lib/notify";
 import { onEvent } from "@/lib/store";
 import type { RemoteDevice, RemotePairing, RemoteStatus } from "@/lib/types";
 import { Collapse, Countdown, Icon } from "@/parts";
+import { Qr } from "@/parts/Qr";
 import "./settings-phone.css";
 // D2 网页版：手机配的是自己部署的服务器，说法不一样（不在同一个 Wi-Fi 也能用），版式不变
 import { WEB } from "@/web/env";
@@ -196,7 +196,7 @@ function Pairing({ active }: { active: boolean }) {
   return (
     <div className="cp-pair">
       <div className="cp-qr" key={p.uri} data-fresh={fresh || undefined}>
-        <Qr text={p.uri} />
+        <Qr text={p.uri} label={t("配对用的二维码")} />
       </div>
       <div className="cp-pair-side">
         <b>{t("用手机扫这个二维码")}</b>
@@ -236,33 +236,5 @@ function Digits({ code, label }: { code: string; label: string }): ReactNode {
       <span>{code.slice(0, 3)}</span>
       <span>{code.slice(3)}</span>
     </span>
-  );
-}
-
-/** 二维码：uqr（MIT）算出模块，画成一条 SVG 路径。纠错 M 级，四周的空白由外面的白底留 */
-function Qr({ text }: { text: string }) {
-  const q = useMemo(() => {
-    const { data, size } = encode(text, { ecc: "M", border: 0 });
-    let d = "";
-    data.forEach((row, y) => {
-      let x = 0;
-      while (x < size) {
-        if (!row[x]) {
-          x++;
-          continue;
-        }
-        // 一行里连着的黑块合成一段，路径短一点
-        let w = 1;
-        while (x + w < size && row[x + w]) w++;
-        d += `M${x} ${y}h${w}v1h-${w}z`;
-        x += w;
-      }
-    });
-    return { d, size };
-  }, [text]);
-  return (
-    <svg viewBox={`0 0 ${q.size} ${q.size}`} shapeRendering="crispEdges" role="img" aria-label={t("配对用的二维码")}>
-      <path d={q.d} fill="currentColor" />
-    </svg>
   );
 }

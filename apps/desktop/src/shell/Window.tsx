@@ -21,6 +21,7 @@ import { SettingsDialog } from "@/dialogs/Settings";
 import { OnboardingHost } from "@/dialogs/Onboarding";
 import { getDialog, openDialog, subscribeDialog } from "./actions";
 import { AppUpdateHost } from "./AppUpdate";
+import { CommunityHost } from "./Community";
 import { DropZone, useDrop } from "./DropZone";
 import { Sidebar, WindowDots } from "./Sidebar";
 import { TitleBar } from "./WindowControls";
@@ -198,6 +199,7 @@ export function Window() {
       <SettingsDialog open={dialog === "settings"} onClose={() => openDialog(null)} />
       {!WEB && <OnboardingHost open={dialog === "onboarding"} onClose={() => openDialog(null)} />}
       {!WEB && <AppUpdateHost />}
+      {!WEB && <CommunityHost />}
       <DropZone drag={drag} />
       {WEB && <WebDropZone drag={webDrag} />}
       {WEB && <UploadTray offset={dockBelow ? 132 : 24} />}

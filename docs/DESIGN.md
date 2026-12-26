@@ -2156,6 +2156,22 @@ Captae 更新带来了更新的 yt-dlp、而 yt-dlp 的自动更新关着（或�
 - 实测用的程序：测试标识、`LSUIElement`、窗口一开始就藏着，更新地址在编译配置里换成本机的 http 测试服务（`dangerousInsecureTransportProtocol` 只在测试编译里开），
   维护者本机的脚本在 `work/updater/`。不在别人正用着的电脑上起会显示窗口的测试版（第 11 节）的规矩一样适用。
 
+### 15.8 用户交流群的邀请
+
+2026-12-27 加（跟 1.0.0 一起）。打开 Captae 时弹一次「加入 Captae 用户交流群」，两个二维码：微信群、QQ 群（带群号）。之后从「设置 › 关于 Captae」的「用户交流群」打开。
+
+- **只在界面是中文（简体、繁体）时有**：群里说中文。别的语言没有弹窗，设置里也没有这一行；网页版没有（那里是自己部署的人）。
+- **什么时候弹**（`lib/community.ts` 的 `watchInvite`）：一辈子自动弹一次，关掉就算看过（界面偏好 `communityInvite`）。排在上手引导、更新说明、「重新打开」的询问和别的弹窗后面，
+  它们都关了以后隔 700ms 再弹；输入框里已经有字时这次不弹，下次打开再说。从 0.5.0 更新上来的人先看「已更新到 1.0.0」，关掉以后看到邀请。
+- **群信息放在公开仓库里**（`apps/desktop/community.json`）：微信群的二维码 7 天就过期，写死在程序里没用。后端（`src-tauri/src/community.rs` 的 `community`）要显示的时候才去
+  `raw.githubusercontent.com` 读 `main` 上的这个文件（走 Captae 的代理设置，最多等 4 秒，不带任何个人信息），读不到就用编进程序的那一份。
+  **换微信码**：微信里点群二维码图、识别出 `https://weixin.qq.com/g/…` 的链接，改 `url` 和 `until`（图上写的「某月某日前」），推上 `main` 就行，不用发版。
+  到了 `until` 那一天（北京时间）微信群自己不再显示，只剩 QQ 群；想撤掉哪个群，把它改成 `null`。
+- 只认 `https://weixin.qq.com/g/` 和 `https://qm.qq.com/` 开头的链接：这个文件万一被改坏，也不会让 Captae 画出别的网站的二维码。
+- 二维码是程序按链接画的（`parts/Qr.tsx`，和手机配对共用），不放图片：黑白、够大，深色背景上也扫得出。
+- 演示后端带 `&invite` 弹出来（`&invite=qq` 微信群过期）；不带时当作看过了，截图里不会冒出来。测试版设 `CAPTAE_TEST_COMMUNITY=<地址>` 换一个读的地方（只有调试编译认）。
+- 动效：弹窗用 affectUI 自带的（MOTION.md g），复制群号的图标是 c7，不另加。
+
 ## 16. 后端接口只做一份（`crates/captae-core/src/ops/`、`crates/captae-api`）
 
 2026-12-03 加（1.0 第 1 阶段）。网页版、局域网里的手机、公网上的手机都要「从别处调 Captae」，1.0 之前这些能力只有桌面端的 Tauri 命令。
@@ -2222,8 +2238,8 @@ Captae 更新带来了更新的 yt-dlp、而 yt-dlp 的自动更新关着（或�
   `task_export_edl`、`library_frames_at` 回的是电脑上的路径，这个入口不给手机；手机导出、取时间轴的小图走 `captae-remote` 里不带路径的写法（`/v1/exports`、`/v1/library/{id}/frame`，第 18 节）。
   改设置、删素材、整理分类、订阅、转换这些手机都不能。
   手机也不能连 `/events`、不能取 `/files`：事件里有完整的设置和电脑上的路径，`captae-remote` 给手机的是筛过的事件、按素材编号取的文件。
-- 桌面端另外 59 条命令不在表里：它们要的是用户面前那台电脑的窗口、访达、剪贴板、浏览器、登录窗口、应用内更新、本机 MCP 配置、主窗口里的原生播放器、Mac 上的「音乐」，在服务器上没有意义。
-  `table.rs` 的 `ELSEWHERE` 逐条记着它们在网页版（第 3 阶段）换成什么。68 + 59 = 127，就是桌面端全部的 Tauri 命令（S3 归类时是 59 + 43 = 102，1.0 加了 `engine_parts`、只在桌面端有的 `open_licenses`，简单剪辑的 5 条（`edl_get`、`edl_set`、`task_export_edl`、`library_keyframes`、`library_frames_at`），和搜画面的 3 条（`library_frames_search`、`frame_index_status`、`frame_index_set`），和只在桌面端有的播放器 5 条 `player_*`：网页版用浏览器的 `<video>`；加入 Apple Music 的 6 条 `music_prepare`、`task_music_add`、`music_reveal`、`music_permission`、`music_open_privacy`、`pick_image_file`，和对歌词时间的组件 2 条 `music_pack_install`、`music_pack_remove`，都只在 macOS 注册，网页版没有 Apple Music，6.4；素材库多选以后一起移到废纸篓的 `library_trash_many`，issue #21，网页版的界面一条条调 `library_trash`；桌面端导入 cookies.txt 的 `login_import_cookies`，issue #17，网页版是上传），测试里核对这个数。
+- 桌面端另外 60 条命令不在表里：它们要的是用户面前那台电脑的窗口、访达、剪贴板、浏览器、登录窗口、应用内更新、本机 MCP 配置、主窗口里的原生播放器、Mac 上的「音乐」，在服务器上没有意义。
+  `table.rs` 的 `ELSEWHERE` 逐条记着它们在网页版（第 3 阶段）换成什么。68 + 60 = 128，就是桌面端全部的 Tauri 命令（S3 归类时是 59 + 43 = 102，1.0 加了 `engine_parts`、只在桌面端有的 `open_licenses`，简单剪辑的 5 条（`edl_get`、`edl_set`、`task_export_edl`、`library_keyframes`、`library_frames_at`），和搜画面的 3 条（`library_frames_search`、`frame_index_status`、`frame_index_set`），和只在桌面端有的播放器 5 条 `player_*`：网页版用浏览器的 `<video>`；加入 Apple Music 的 6 条 `music_prepare`、`task_music_add`、`music_reveal`、`music_permission`、`music_open_privacy`、`pick_image_file`，和对歌词时间的组件 2 条 `music_pack_install`、`music_pack_remove`，都只在 macOS 注册，网页版没有 Apple Music，6.4；素材库多选以后一起移到废纸篓的 `library_trash_many`，issue #21，网页版的界面一条条调 `library_trash`；桌面端导入 cookies.txt 的 `login_import_cookies`，issue #17，网页版是上传），测试里核对这个数。
 
 除了「能不能调」，有几条命令按入口多管一层参数（`guard.rs`）：
 

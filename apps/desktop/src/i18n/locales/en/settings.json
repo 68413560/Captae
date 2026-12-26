@@ -173,5 +173,8 @@
   "{n}个过期的 cookie 没有导入": {
     "one": "{n} expired cookie wasn't imported",
     "other": "{n} expired cookies weren't imported"
-  }
+  },
+  "用户交流群": "User groups",
+  "微信群和 QQ 群，问问题、提建议、聊用法": "WeChat and QQ groups (in Chinese) for questions, ideas and tips",
+  "看二维码": "Show QR codes"
 }

@@ -25,6 +25,7 @@
 // 带 &still 时先清掉界面偏好（localStorage 里 captae3: 开头的），每张截图都从同一个状态开始。
 //
 // 素材库、AI 助手、浏览器插件三页的演示命令分别在 mock-library.ts、mock-agent.ts、mock-extension.ts；设置 › 手机在 mock-remote.ts（&phone=off|none|void|err）。
+import groups from "../../community.json";
 import type { CallRecord, CaptaeEvent, Entry, Job, Preset, SegState, Settings, Sniffed, TaskStatus } from "@/lib/types";
 import { AGENT_TOOLS, agentHandlers, DEMO_PRESETS, demoCalls } from "./mock-agent";
 import { extensionHandlers } from "./mock-extension";
@@ -79,6 +80,10 @@ if (STILL) {
   localStorage.setItem("captae3:onboarded", "true");
   if (q.get("side") === "off") localStorage.setItem("captae3:sideOff", "true");
 }
+/** 入群邀请（lib/community.ts）：演示里默认当作看过了，&invite 时弹出来（&invite=qq 微信群过期、只剩 QQ 群；&invite=keep 不动看没看过的记录） */
+const INVITE = q.get("invite");
+if (INVITE == null) localStorage.setItem("captae3:communityInvite", "1");
+else if (INVITE !== "keep") localStorage.removeItem("captae3:communityInvite");
 const T0 = Date.now();
 const MIN = 60_000;
 
@@ -1163,6 +1168,7 @@ export function createMock() {
       state.presets = presets;
     },
     copy_text: () => undefined,
+    community: () => ({ wechat: INVITE === "qq" ? null : groups.wechat, qq: groups.qq }),
     reveal: () => undefined,
     // 拖进窗口、复制文件（shell/DropZone.tsx、library/act.ts）：演示里不真的读文件、写剪贴板
     library_import: ({ paths }) => ({ added: [], existed: [], skipped: (paths as string[]).length }),

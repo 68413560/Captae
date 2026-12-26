@@ -173,5 +173,8 @@
   "{n}个过期的 cookie 没有导入": {
     "one": "{n} cookie caducada no se importó",
     "other": "{n} cookies caducadas no se importaron"
-  }
+  },
+  "用户交流群": "Grupos de usuarios",
+  "微信群和 QQ 群，问问题、提建议、聊用法": "Grupos de WeChat y QQ (en chino) para preguntas, ideas y consejos",
+  "看二维码": "Ver códigos QR"
 }

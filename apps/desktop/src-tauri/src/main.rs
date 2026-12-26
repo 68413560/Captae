@@ -24,6 +24,7 @@ mod app_update;
 mod asset_scope;
 mod category_cmds;
 mod clip_ask;
+mod community;
 mod drag_link;
 mod edit_cmds;
 mod ext_cmds;
@@ -817,7 +818,7 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
             task_cmds::task_cancel,
             edit_cmds::edl_get, edit_cmds::edl_set, edit_cmds::task_export_edl, edit_cmds::library_keyframes, edit_cmds::library_frames_at,
             remote_cmds::remote_status, remote_cmds::remote_enable, remote_cmds::remote_pairing, remote_cmds::remote_revoke,
-            app_update::app_update_status, app_update::app_update_check, app_update::app_update_download, app_update::app_update_restart,
+            app_update::app_update_status, app_update::app_update_check, app_update::app_update_download, app_update::app_update_restart, community::community,
             // 搜画面（1.0 第 2 阶段 C 块）
             vision_cmds::library_frames_search, vision_cmds::frame_index_status, vision_cmds::frame_index_set,
             // 1.0 第 2 阶段 A 块：播放器

@@ -161,5 +161,8 @@
   "没有导入": "沒有匯入",
   "选一个 Netscape 格式的 cookies.txt（浏览器扩展、yt-dlp 导出的都行）。只导入 Captae 认得的网站，登录状态只存在这台电脑上": "選一個 Netscape 格式的 cookies.txt（瀏覽器擴充功能、yt-dlp 匯出的都可以）。只匯入 Captae 認得的網站，登入狀態只存在這台電腦上",
   "导入 cookies.txt…": "匯入 cookies.txt…",
-  "{n}个过期的 cookie 没有导入": "{n}個過期的 cookie 沒有匯入"
+  "{n}个过期的 cookie 没有导入": "{n}個過期的 cookie 沒有匯入",
+  "用户交流群": "使用者交流群",
+  "微信群和 QQ 群，问问题、提建议、聊用法": "微信群組和 QQ 群組，問問題、提建議、聊用法",
+  "看二维码": "看 QR Code"
 }
